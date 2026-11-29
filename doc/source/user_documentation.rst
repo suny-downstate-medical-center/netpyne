@@ -722,7 +722,7 @@ Functions as strings can be used as parameters in the entries of the following m
 	
 	``PYRcell['vars'] = {'g_base': 'normal(3.57e-5, 1e-8)', 'g_decay_const': 'uniform(100, 110)'}``
 
-	The expression for `g` is evaluated for each segment, so if expression explicitly contains random function, new random value will be generated per segment (likewise, segment-dependant variables like `dist_path` will get their per-segment values). On the other hand, values of cell vars in it (here: `g_base` and `g_decay_const`) are calculated once per cell and preserved across all segments of this cell, which means that all random distributions in cell variables get repicked only once per cell).
+	The expression for `g` is evaluated for each segment, so if expression explicitly contains random function, new random value will be generated per segment (likewise, segment-dependent variables like `dist_path` will get their per-segment values). On the other hand, values of cell vars in it (here: `g_base` and `g_decay_const`) are calculated once per cell and preserved across all segments of this cell, which means that all random distributions in cell variables get repicked only once per cell).
 
 * Properties of synaptic mechanism (entries of ``synMechParams`` dictionary). Available variables are:
 
@@ -1021,7 +1021,7 @@ The ``rxdParams`` ordered dictionary can be used to define the different RxD com
 
 	* ``nrn_region``: An option that defines whether the region corresponds to the intracellular/cytosolic domain of the cell (for which the transmembrane voltage is being computed) or not. Available options are: `'i'` (just inside the plasma membrane), `'o'` (just outside the plasma), or `None` (none of the above, for example, an intracellular organelle).
 
-	* ``geometry``: This entry defines the geometry associated to the region. According to different options in NEURON, it can be either a string (`'inside'` or `'membrane'`) or a dictionary with two entries: the `'class'` indicating the kind of geometry (`'DistributedBoundary'`, `'FractionalVolume'`, `'FixedCrossSection'`, `'FixedPerimeter'`, `'ScalableBorder'`, `'Shell'`) and the `'args'` with the particular arguments neccessary to define it, structured in a dictionary. For example,
+	* ``geometry``: This entry defines the geometry associated to the region. According to different options in NEURON, it can be either a string (`'inside'` or `'membrane'`) or a dictionary with two entries: the `'class'` indicating the kind of geometry (`'DistributedBoundary'`, `'FractionalVolume'`, `'FixedCrossSection'`, `'FixedPerimeter'`, `'ScalableBorder'`, `'Shell'`) and the `'args'` with the particular arguments necessary to define it, structured in a dictionary. For example,
 
 		.. code-block:: python
 
@@ -1041,7 +1041,7 @@ The ``rxdParams`` ordered dictionary can be used to define the different RxD com
 			netParams.rxdParams['regions'] = {'cyt':{'cells': ['all'], 'secs': ['soma','Bdend'], 'nrn_region': 'i'}}
 
 
-* **extracellular** - Dictionary with the parameters neccessary to specify the RxD Extracellular region.
+* **extracellular** - Dictionary with the parameters necessary to specify the RxD Extracellular region.
 
 	* ``xlo``, ``ylo``, ``zlo``: Values indicating the left-bottom-back corner of the box specifying the extracellular domain.
 
@@ -1758,7 +1758,7 @@ The model is instantiated in **sim.net** as a **Network** object. This object ha
 
 					``sim.net.cells[0].secs['soma']['synMechs'][0]['hObj'] = Exp2Syn[0]``
 
-			* **pointps**: Dictionary specifying a point process governing the voltage dynamics of the section, including the name of the 'mod' where the nonlinear mechanism is defined and all neccessary parameters. 
+			* **pointps**: Dictionary specifying a point process governing the voltage dynamics of the section, including the name of the 'mod' where the nonlinear mechanism is defined and all necessary parameters. 
 
 			* Other scalar properties: **spikeGenLoc**, **vinit**, etcetera.
 
@@ -1989,7 +1989,7 @@ Only available if ``simConfig.recordStim`` is ``True``.
 - ``LFP`` - is an np.array of LFP values of shape ``(num timesteps, num electrodes)``
 - ``LFPCells`` - dictionary of LFP data recorded from each cell (LFP data is in format as above)
 - ``LFPPops`` - dictionary of average LFP data recorded from each population (LFP data is in format as above)
-- ``iMembrane`` - dictionary of transmembrane current of each cell. An np.array of shape ``(num timesteps, num segments)``, where num segments is the total number of segments accross all sections of the cell.
+- ``iMembrane`` - dictionary of transmembrane current of each cell. An np.array of shape ``(num timesteps, num segments)``, where num segments is the total number of segments across all sections of the cell.
 
 **5. Dipole-related data**
 
@@ -3334,5 +3334,4 @@ To run the example, generate an output ``grid.csv`` using ``batch.py``, and then
         analyzer = Analyzer(params = ['x.0', 'x.1', 'x.2', 'x.3'], metrics = ['fx']) # specify the parameter space and metrics of the batch function
         analyzer.load_file('grid.csv') # load the grid file generated by the batch run
         results = analyzer.run_analysis() # run fANOVA analysis and store the importance values in a results dictionary
-
 

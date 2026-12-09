@@ -94,26 +94,41 @@ def preRun():
                         else:
                             stim['hObj'].noiseFromRandom(stim['hRandom'])
 
-    # handler for recording LFP
+    def makeRecordingHandler(calculate):
+        recordStep = float(sim.cfg.recordStep)
+        lastSample = int(np.floor(np.nextafter(sim.cfg.duration / recordStep, np.inf)))
+        fixedGrid = not sim.cvode.active() and np.isclose(
+            recordStep / h.dt, round(recordStep / h.dt), rtol=0, atol=1e-9
+        )
+        # An event on a fixed-step boundary can be deferred past the final
+        # integration step when accumulated h.t is just below that boundary.
+        # Schedule inside the same step so NEURON delivers the final sample.
+        eventOffset = 0.25 * h.dt if fixedGrid else 0.0
+
+        def schedule(sample):
+            if sample <= lastSample:
+                eventTime = sample * recordStep - eventOffset
+                # CVode may stop before delivering an event exactly at tstop.
+                if not fixedGrid and sample == lastSample:
+                    eventTime = np.nextafter(eventTime, -np.inf)
+                sim.cvode.event(eventTime, lambda: record(sample))
+
+        def record(sample):
+            calculate(sample)
+            schedule(sample + 1)
+
+        def initialize():
+            schedule(1)
+
+        return initialize
+
     if sim.cfg.recordLFP or sim.cfg.saveIMembrane:
+        sim.recordLFPHandler = makeRecordingHandler(sim.calculateLFP)
+        sim.fih.append(h.FInitializeHandler(0, sim.recordLFPHandler))
 
-        def recordLFPHandler():
-            sim.cvode.event(h.t + float(sim.cfg.recordStep), sim.calculateLFP)
-            sim.cvode.event(h.t + float(sim.cfg.recordStep), recordLFPHandler)
-
-        sim.recordLFPHandler = recordLFPHandler
-        sim.fih.append(h.FInitializeHandler(0, sim.recordLFPHandler))  # initialize imemb
-
-    # handler for recording LFP
     if sim.cfg.recordDipole:
-
-        def recordDipoleHandler():
-            sim.cvode.event(h.t + float(sim.cfg.recordStep), sim.calculateDipole)
-            sim.cvode.event(h.t + float(sim.cfg.recordStep), sim.recordDipoleHandler)
-
-        sim.recordDipoleHandler = recordDipoleHandler
-        sim.fih.append(h.FInitializeHandler(0, sim.recordDipoleHandler))  # initialize imemb
-
+        sim.recordDipoleHandler = makeRecordingHandler(sim.calculateDipole)
+        sim.fih.append(h.FInitializeHandler(0, sim.recordDipoleHandler))
 
 # ------------------------------------------------------------------------------
 # Run Simulation
@@ -287,11 +302,12 @@ def runForInterval(interval, func, **kwargs):
 # ------------------------------------------------------------------------------
 # Calculate LFP (fucntion called at every time step)
 # ------------------------------------------------------------------------------
-def calculateLFP():
+def calculateLFP(saveStep=None):
     """
-    Function for/to <short description of `netpyne.sim.run.calculateLFP`>
+    Record extracellular potentials using an optional one-based sample index.
 
-
+    Scheduled recording passes the index explicitly to avoid floating-point
+    time rounding. Direct calls infer the nearest sample from the current time.
     """
 
     from .. import sim
@@ -301,7 +317,8 @@ def calculateLFP():
         cell.setImembPtr()
 
     # compute
-    saveStep = int(np.floor(h.t / sim.cfg.recordStep))
+    if saveStep is None:
+        saveStep = int(round(h.t / sim.cfg.recordStep))
     for cell in sim.net.compartCells:  # compute ecp only from the biophysical cells
         gid = cell.gid
         im = cell.getImemb()  # in nA
@@ -342,11 +359,12 @@ def calculateLFP():
 # ------------------------------------------------------------------------------
 # Calculate LFP (fucntion called at every time step)
 # ------------------------------------------------------------------------------
-def calculateDipole():
+def calculateDipole(saveStep=None):
     """
-    Function for/to <short description of `netpyne.sim.run.calculateLFP`>
+    Record dipole moments using an optional one-based sample index.
 
-
+    Scheduled recording passes the index explicitly to avoid floating-point
+    time rounding. Direct calls infer the nearest sample from the current time.
     """
 
     from .. import sim
@@ -359,7 +377,8 @@ def calculateDipole():
     # import IPython as ipy; ipy.embed()
 
     # compute
-    saveStep = int(np.floor(h.t / sim.cfg.recordStep))
+    if saveStep is None:
+        saveStep = int(round(h.t / sim.cfg.recordStep))
     for cell in sim.net.compartCells:  # compute ecp only from the biophysical cells
         gid = cell.gid
         im = cell.getImemb()  # in nA
